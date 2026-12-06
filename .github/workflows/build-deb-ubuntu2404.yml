@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - popos-24.04
+      - 'fix/**'
     paths:
       - 'debian/**'
       - '.github/workflows/build-deb-ubuntu2404.yml'
