@@ -7,8 +7,8 @@ Subject: [PATCH] rendervulkan: account for ycbcr descriptor count when creating
 Backport upstream commit 6eb7398d1a4cc36e466931a4865b64f7a94658df.
 
 ---
- src/rendervulkan.cpp | 21 ++++++++++++++++++---
- 1 file changed, 18 insertions(+), 3 deletions(-)
+ src/rendervulkan.cpp | 20 ++++++++++++++++++--
+ 1 file changed, 18 insertions(+), 2 deletions(-)
 
 diff --git a/src/rendervulkan.cpp b/src/rendervulkan.cpp
 index 0000000..0000000 100644
@@ -40,7 +40,7 @@ index 0000000..0000000 100644
  	VkDescriptorPoolSize poolSizes[3] {
  		{
  			VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-@@ -857,7 +876,7 @@ bool CVulkanDevice::createPools()
+@@ -857,6 +876,6 @@ bool CVulkanDevice::createPools()
  		},
  		{
  			VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
@@ -48,3 +48,4 @@ index 0000000..0000000 100644
 +			uint32_t(m_descriptorSets.size()) * (((ycbcrProps.combinedImageSamplerDescriptorCount + 1) * VKR_SAMPLER_SLOTS) + (2 * VKR_LUT3D_COUNT)),
  		},
  	};
+ 
