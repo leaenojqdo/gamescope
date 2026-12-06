@@ -86,6 +86,7 @@ jobs:
           cp gamescope_*.deb artifacts/
 
       - name: Audit .deb contents and generate SHA-256
+        shell: bash
         run: |
           set -euo pipefail
           DEB_FILE="$(ls artifacts/gamescope_*_amd64.deb)"
@@ -154,6 +155,7 @@ jobs:
           sha256sum -c gamescope_*_amd64.deb.sha256
 
       - name: Install via APT in clean Ubuntu 24.04 and validate runtime deps
+        shell: bash
         run: |
           set -euo pipefail
           apt-get update
@@ -185,6 +187,7 @@ jobs:
           fi
 
       - name: Verify clean APT purge and autoremove
+        shell: bash
         run: |
           set -euo pipefail
           DEBIAN_FRONTEND=noninteractive apt-get purge -y gamescope
