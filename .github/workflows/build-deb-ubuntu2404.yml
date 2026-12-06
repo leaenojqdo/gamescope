@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - popos-24.04
+      - 'fix/**'
     paths:
       - 'debian/**'
       - '.github/workflows/build-deb-ubuntu2404.yml'
@@ -36,7 +37,8 @@ jobs:
             git \
             meson \
             ninja-build \
-            pkg-config
+            pkg-config \
+            quilt
 
       - name: Checkout fork packaging layer
         uses: actions/checkout@v4
@@ -66,6 +68,21 @@ jobs:
             cp -a packaging/debian src-build/debian
           fi
           chmod +x src-build/debian/rules
+
+      - name: Apply Debian quilt patches and verify Vulkan backport
+        run: |
+          set -eu
+          cd src-build
+          export QUILT_PATCHES=debian/patches
+          quilt push -a
+          quilt applied
+          grep -Fq 'ycbcrProps.combinedImageSamplerDescriptorCount' src/rendervulkan.cpp
+          if grep -Fq 'uint32_t(m_descriptorSets.size()) * ((2 * VKR_SAMPLER_SLOTS)' src/rendervulkan.cpp; then
+            echo "ERROR: upstream unpatched descriptor-pool sizing is still present"
+            exit 1
+          fi
+          dpkg-source --before-build .
+          echo "Verified: YCbCr-aware Vulkan descriptor-pool backport is applied."
 
       - name: Install Debian Build-Depends
         run: |
