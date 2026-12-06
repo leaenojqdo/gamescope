@@ -11,13 +11,12 @@ Backport upstream commit 6eb7398d1a4cc36e466931a4865b64f7a94658df.
  1 file changed, 18 insertions(+), 2 deletions(-)
 
 diff --git a/src/rendervulkan.cpp b/src/rendervulkan.cpp
-index 0000000..0000000 100644
 --- a/src/rendervulkan.cpp
 +++ b/src/rendervulkan.cpp
-@@ -846,6 +846,25 @@ bool CVulkanDevice::createPools()
+@@ -846,4 +846,23 @@ bool CVulkanDevice::createPools()
  		return false;
  	}
- 
+
 +	VkPhysicalDeviceImageFormatInfo2 imageFormatInfo = {
 +		.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_FORMAT_INFO_2,
 +		.format = VK_FORMAT_G8_B8R8_2PLANE_420_UNORM,
@@ -36,11 +35,9 @@ index 0000000..0000000 100644
 +	};
 +
 +	res = vk.GetPhysicalDeviceImageFormatProperties2( physDev(), &imageFormatInfo, &imageFormatProps );
-+
+
  	VkDescriptorPoolSize poolSizes[3] {
- 		{
- 			VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-@@ -857,6 +876,6 @@ bool CVulkanDevice::createPools()
+@@ -857,7 +876,7 @@ bool CVulkanDevice::createPools()
  		},
  		{
  			VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
@@ -48,4 +45,6 @@ index 0000000..0000000 100644
 +			uint32_t(m_descriptorSets.size()) * (((ycbcrProps.combinedImageSamplerDescriptorCount + 1) * VKR_SAMPLER_SLOTS) + (2 * VKR_LUT3D_COUNT)),
  		},
  	};
- 
+
+-- 
+2.43.0
