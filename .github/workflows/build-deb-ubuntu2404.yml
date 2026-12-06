@@ -67,6 +67,17 @@ jobs:
           fi
           chmod +x src-build/debian/rules
 
+      - name: Apply Debian quilt patches and verify Vulkan backport
+        run: |
+          set -eu
+          dpkg-source --before-build src-build
+          grep -Fq 'ycbcrProps.combinedImageSamplerDescriptorCount' src-build/src/rendervulkan.cpp
+          if grep -Fq 'uint32_t(m_descriptorSets.size()) * ((2 * VKR_SAMPLER_SLOTS)' src-build/src/rendervulkan.cpp; then
+            echo "ERROR: upstream unpatched descriptor-pool sizing is still present"
+            exit 1
+          fi
+          echo "Verified: YCbCr-aware Vulkan descriptor-pool backport is applied."
+
       - name: Install Debian Build-Depends
         run: |
           apt-get update
