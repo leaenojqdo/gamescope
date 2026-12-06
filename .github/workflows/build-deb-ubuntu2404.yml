@@ -1,0 +1,195 @@
+name: Build Ubuntu 24.04 .deb (Gamescope 3.14.24)
+
+on:
+  push:
+    branches:
+      - popos-24.04
+    paths:
+      - 'debian/**'
+      - '.github/workflows/build-deb-ubuntu2404.yml'
+  pull_request:
+    branches:
+      - popos-24.04
+    paths:
+      - 'debian/**'
+      - '.github/workflows/build-deb-ubuntu2404.yml'
+  workflow_dispatch:
+
+env:
+  TARGET_GAMESCOPE_TAG: '3.14.24'
+  TARGET_GAMESCOPE_SHA: 'cf2497fd7ec83f3d0dd5cb31b69540a2d129edad'
+
+jobs:
+  build-deb:
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:24.04
+    steps:
+      - name: Install bootstrap packaging tools
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates \
+            debhelper \
+            devscripts \
+            dpkg-dev \
+            git \
+            meson \
+            ninja-build \
+            pkg-config
+
+      - name: Checkout fork packaging layer
+        uses: actions/checkout@v4
+        with:
+          path: packaging
+
+      - name: Prepare Gamescope 3.14.24 source tree with submodules
+        run: |
+          git config --global --add safe.directory '*'
+          FORK_SHA="$(git -C packaging rev-parse HEAD)"
+          if [ "${FORK_SHA}" = "${TARGET_GAMESCOPE_SHA}" ]; then
+            echo "Fork HEAD already matches ${TARGET_GAMESCOPE_SHA}; using packaging checkout directly."
+            mv packaging src-build
+            git -C src-build submodule update --init --recursive
+          else
+            echo "Fork HEAD (${FORK_SHA}) differs from ${TARGET_GAMESCOPE_SHA}; fetching upstream ${TARGET_GAMESCOPE_TAG} and overlaying debian/."
+            git clone https://github.com/ValveSoftware/gamescope.git src-build
+            git -C src-build fetch --tags origin
+            git -C src-build checkout --detach "${TARGET_GAMESCOPE_SHA}"
+            ACTUAL_SHA="$(git -C src-build rev-parse HEAD)"
+            if [ "${ACTUAL_SHA}" != "${TARGET_GAMESCOPE_SHA}" ]; then
+              echo "ERROR: Checked out SHA (${ACTUAL_SHA}) does not match ${TARGET_GAMESCOPE_SHA}"
+              exit 1
+            fi
+            git -C src-build submodule update --init --recursive
+            rm -rf src-build/debian
+            cp -a packaging/debian src-build/debian
+          fi
+          chmod +x src-build/debian/rules
+
+      - name: Install Debian Build-Depends
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get build-dep -y ./src-build
+
+      - name: Download Meson wraps (stb)
+        run: |
+          cd src-build
+          meson subprojects download stb
+
+      - name: Build amd64 Debian package
+        run: |
+          mkdir -p artifacts
+          cd src-build
+          dpkg-buildpackage -us -uc -b -j"$(nproc)"
+          cd ..
+          cp gamescope_*.deb artifacts/
+
+      - name: Audit .deb contents and generate SHA-256
+        run: |
+          set -euo pipefail
+          DEB_FILE="$(ls artifacts/gamescope_*_amd64.deb)"
+          echo "=== Package Metadata ==="
+          dpkg-deb -I "${DEB_FILE}"
+          echo "=== Package Contents ==="
+          dpkg-deb -c "${DEB_FILE}"
+
+          CONTENTS="$(dpkg-deb -c "${DEB_FILE}")"
+
+          # Required binaries and Vulkan WSI layer
+          grep -qE '\./usr/bin/gamescope$' <<< "${CONTENTS}"
+          grep -qE '\./usr/lib/x86_64-linux-gnu/libVkLayer_FROG_gamescope_wsi_x86_64\.so$' <<< "${CONTENTS}"
+          grep -qE '\./usr/share/vulkan/implicit_layer\.d/VkLayer_FROG_gamescope_wsi\.x86_64\.json$' <<< "${CONTENTS}"
+
+          # Must not ship private subproject libraries, headers, static libs, or system-library overrides
+          if grep -qE '(wlroots|libliftoff|libdisplay-info|vkroots|openvr|libwayland|libdrm|libvulkan|/usr/include/|/pkgconfig/|\.a$)' <<< "${CONTENTS}"; then
+            echo "ERROR: Forbidden private subproject or system files detected inside .deb!"
+            exit 1
+          fi
+
+          # Must not ship postinst scripts granting CAP_SYS_NICE
+          CTRL_DIR="$(mktemp -d)"
+          dpkg-deb -e "${DEB_FILE}" "${CTRL_DIR}"
+          if [ -f "${CTRL_DIR}/postinst" ] && grep -qE 'setcap|cap_sys_nice' "${CTRL_DIR}/postinst"; then
+            echo "ERROR: postinst must not apply CAP_SYS_NICE!"
+            exit 1
+          fi
+
+          # Verify Vulkan WSI JSON points to installed multiarch .so path
+          DATA_DIR="$(mktemp -d)"
+          dpkg-deb -x "${DEB_FILE}" "${DATA_DIR}"
+          grep -q '"/usr/lib/x86_64-linux-gnu/libVkLayer_FROG_gamescope_wsi_x86_64.so"' \
+            "${DATA_DIR}/usr/share/vulkan/implicit_layer.d/VkLayer_FROG_gamescope_wsi.x86_64.json"
+
+          (
+            cd artifacts
+            sha256sum "$(basename "${DEB_FILE}")" > "$(basename "${DEB_FILE}").sha256"
+            cat "$(basename "${DEB_FILE}").sha256"
+          )
+
+      - name: Upload .deb and SHA-256 artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: gamescope-ubuntu-24.04-amd64
+          path: |
+            artifacts/gamescope_*_amd64.deb
+            artifacts/gamescope_*_amd64.deb.sha256
+          if-no-files-found: error
+
+  verify-install:
+    needs: build-deb
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:24.04
+    steps:
+      - name: Download .deb and SHA-256 artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: gamescope-ubuntu-24.04-amd64
+          path: dist
+
+      - name: Verify SHA-256 checksum
+        run: |
+          cd dist
+          sha256sum -c gamescope_*_amd64.deb.sha256
+
+      - name: Install via APT in clean Ubuntu 24.04 and validate runtime deps
+        run: |
+          set -euo pipefail
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libcap2-bin
+          DEBIAN_FRONTEND=noninteractive apt-get install -y ./dist/gamescope_*_amd64.deb
+
+          test "$(command -v gamescope)" = "/usr/bin/gamescope"
+          /usr/bin/gamescope --version
+          /usr/bin/gamescope --help >/dev/null 2>&1 || /usr/bin/gamescope --help
+
+          echo "=== ldd /usr/bin/gamescope ==="
+          ldd /usr/bin/gamescope
+          if ldd /usr/bin/gamescope | grep -q 'not found'; then
+            echo "ERROR: Missing shared libraries for /usr/bin/gamescope"
+            exit 1
+          fi
+
+          echo "=== ldd Vulkan WSI layer ==="
+          ldd /usr/lib/x86_64-linux-gnu/libVkLayer_FROG_gamescope_wsi_x86_64.so
+          if ldd /usr/lib/x86_64-linux-gnu/libVkLayer_FROG_gamescope_wsi_x86_64.so | grep -q 'not found'; then
+            echo "ERROR: Missing shared libraries for Vulkan WSI layer"
+            exit 1
+          fi
+
+          CAPS="$(getcap /usr/bin/gamescope || true)"
+          if grep -q 'cap_sys_nice' <<< "${CAPS}"; then
+            echo "ERROR: cap_sys_nice was unexpectedly set on /usr/bin/gamescope: ${CAPS}"
+            exit 1
+          fi
+
+      - name: Verify clean APT purge and autoremove
+        run: |
+          set -euo pipefail
+          DEBIAN_FRONTEND=noninteractive apt-get purge -y gamescope
+          DEBIAN_FRONTEND=noninteractive apt-get autoremove -y
+
+          test ! -e /usr/bin/gamescope
+          test ! -e /usr/lib/x86_64-linux-gnu/libVkLayer_FROG_gamescope_wsi_x86_64.so
+          test ! -e /usr/share/vulkan/implicit_layer.d/VkLayer_FROG_gamescope_wsi.x86_64.json

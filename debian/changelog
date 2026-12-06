@@ -1,0 +1,11 @@
+gamescope (3.14.24-1pop24.04) noble; urgency=medium
+
+  * Package ValveSoftware/gamescope 3.14.24 (cf2497fd7ec83f3d0dd5cb31b69540a2d129edad)
+    for Pop!_OS 24.04 / Ubuntu 24.04 LTS (amd64).
+  * Keep Vulkan WSI implicit layer enabled.
+  * Disable OpenVR support and unit tests in package build.
+  * Build wlroots, libliftoff, vkroots, and libdisplay-info statically via
+    Meson fallbacks and install with --skip-subprojects.
+  * Do not apply CAP_SYS_NICE automatically in maintainer scripts.
+
+ -- Lea <leagameplay454@gmail.com>  Sun, 06 Dec 2026 09:55:00 -0800

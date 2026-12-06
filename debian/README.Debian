@@ -1,0 +1,16 @@
+gamescope for Pop!_OS 24.04 / Ubuntu 24.04 LTS (amd64)
+======================================================
+
+This package installs Gamescope 3.14.24 (cf2497fd7ec83f3d0dd5cb31b69540a2d129edad)
+into /usr/bin/gamescope along with the Gamescope Vulkan WSI implicit layer
+(/usr/lib/x86_64-linux-gnu/libVkLayer_FROG_gamescope_wsi_x86_64.so and
+/usr/share/vulkan/implicit_layer.d/VkLayer_FROG_gamescope_wsi.x86_64.json).
+
+Packaging choices:
+- OpenVR support and test binaries are disabled.
+- Subprojects (wlroots, libliftoff, vkroots, libdisplay-info) are built
+  statically and skipped during installation (--skip-subprojects), so no
+  private libraries or headers are installed on the host system.
+- CAP_SYS_NICE is NOT granted automatically during package installation.
+  Gamescope runs normally without CAP_SYS_NICE, falling back to standard
+  scheduling priorities.

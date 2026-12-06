@@ -1,0 +1,70 @@
+Source: gamescope
+Section: games
+Priority: optional
+Maintainer: Lea <leagameplay454@gmail.com>
+Rules-Requires-Root: no
+Build-Depends:
+ debhelper-compat (= 13),
+ git,
+ glslang-tools,
+ hwdata,
+ libavif-dev (>= 1.0.0),
+ libcap-dev,
+ libdecor-0-dev,
+ libdrm-dev (>= 2.4.120),
+ libeis-dev,
+ libglm-dev,
+ libinput-dev (>= 1.19.0),
+ libpipewire-0.3-dev,
+ libpixman-1-dev (>= 0.42.0),
+ libsdl2-dev,
+ libseat-dev (>= 0.2.0),
+ libudev-dev,
+ libvulkan-dev,
+ libwayland-dev (>= 1.22.0),
+ libx11-dev,
+ libx11-xcb-dev,
+ libxcb-composite0-dev,
+ libxcb-ewmh-dev,
+ libxcb-icccm4-dev,
+ libxcb-render0-dev,
+ libxcb-res0-dev,
+ libxcb-xfixes0-dev,
+ libxcb1-dev,
+ libxcomposite-dev,
+ libxcursor-dev,
+ libxdamage-dev,
+ libxext-dev,
+ libxfixes-dev,
+ libxi-dev,
+ libxkbcommon-dev,
+ libxmu-dev,
+ libxrender-dev,
+ libxres-dev,
+ libxtst-dev,
+ libxxf86vm-dev,
+ meson (>= 0.58.0),
+ ninja-build,
+ pkg-config,
+ wayland-protocols (>= 1.33),
+ xwayland
+Standards-Version: 4.6.2
+Homepage: https://github.com/ValveSoftware/gamescope
+
+Package: gamescope
+Architecture: amd64
+Depends:
+ ${misc:Depends},
+ ${shlibs:Depends},
+ xwayland
+Suggests:
+ zenity
+Description: SteamOS session compositing window manager
+ Gamescope is a micro-compositor from Valve optimized for running Linux and
+ Proton/Wine games in isolated XWayland or nested Wayland sessions with
+ Vulkan-based upscaling (FSR, NIS), frame-rate limiting, and explicit sync.
+ .
+ This package is built from upstream release 3.14.24 for Pop!_OS 24.04 and
+ Ubuntu 24.04 LTS (amd64) with the Vulkan WSI implicit layer enabled, OpenVR
+ disabled, and subprojects linked statically without modifying system runtime
+ libraries or granting CAP_SYS_NICE automatically.

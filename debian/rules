@@ -1,0 +1,38 @@
+#!/usr/bin/make -f
+
+include /usr/share/dpkg/architecture.mk
+
+export DH_VERBOSE = 1
+
+%:
+	dh $@ --buildsystem=meson
+
+override_dh_auto_configure:
+	dh_auto_configure -- \
+		--prefix=/usr \
+		--libdir=lib/$(DEB_HOST_GNU_TYPE) \
+		-Dforce_fallback_for=wlroots,libliftoff,vkroots,libdisplay-info \
+		-Dwlroots:default_library=static \
+		-Dlibliftoff:default_library=static \
+		-Dlibdisplay-info:default_library=static \
+		-Dlibliftoff:werror=false \
+		-Dwlroots:werror=false \
+		-Denable_gamescope=true \
+		-Denable_gamescope_wsi_layer=true \
+		-Denable_openvr_support=false \
+		-Dbenchmark=disabled \
+		-Dpipewire=enabled \
+		-Drt_cap=enabled \
+		-Ddrm_backend=enabled \
+		-Dsdl2_backend=enabled \
+		-Davif_screenshots=enabled \
+		-Dinput_emulation=enabled
+
+override_dh_auto_test:
+	# Unit tests and microbenchmarks are disabled for package builds.
+
+override_dh_auto_install:
+	DESTDIR=$(CURDIR)/debian/gamescope meson install -C obj-$(DEB_HOST_GNU_TYPE) --no-rebuild --skip-subprojects
+
+override_dh_makeshlibs:
+	dh_makeshlibs -n -XlibVkLayer_FROG_gamescope_wsi
