@@ -1,3 +1,15 @@
+gamescope (3.14.24-2pop24.04) noble; urgency=medium
+
+  * Backport upstream commit 6eb7398d1a4cc36e466931a4865b64f7a94658df.
+    Account for YCbCr combined-image-sampler descriptor counts when sizing
+    the Vulkan descriptor pool, fixing vkAllocateDescriptorSets failures on
+    affected RADV devices.
+  * Apply the backport through Debian quilt patches while keeping the
+    upstream 3.14.24 source checkout unchanged.
+  * Verify in CI that the quilt patch is applied before building the package.
+
+ -- Lea <leagameplay454@gmail.com>  Sun, 06 Dec 2026 15:35:00 -0300
+
 gamescope (3.14.24-1pop24.04) noble; urgency=medium
 
   * Package ValveSoftware/gamescope 3.14.24 (cf2497fd7ec83f3d0dd5cb31b69540a2d129edad)
